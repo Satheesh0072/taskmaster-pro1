@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TaskMaster Pro - Daily Task & Planning Suite</title>
+  <!-- Google Fonts & Lucide Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- CryptoJS for AES Encryption -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-card: #1e293b;
+      --bg-hover: #334155;
+      --accent-primary: #6366f1;
+      --accent-primary-hover: #4f46e5;
+      --accent-secondary: #06b6d4;
+      --accent-success: #10b981;
+      --accent-warning: #f59e0b;
+      --accent-danger: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border-color: #334155;
+      --highlight-color: #fef08a;
+      --highlight-text: #854d0e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Auth Screen Modal */
+    #auth-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(10px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+    }
+
+    .auth-card h2 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .auth-card p {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group {
+      margin-bottom: 1.2rem;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: white;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      border-color: var(--accent-primary);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 0.8rem;
+      background: var(--accent-primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .encrypted-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.75rem;
+      color: var(--accent-success);
+      margin-top: 1rem;
+    }
+
+    /* Main Application Layout */
+    #app-container {
+      display: none;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Navigation Header */
+    header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 1rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-stats {
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .stat-pill {
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+    }
+
+    .score-value {
+      font-weight: 700;
+      color: var(--accent-warning);
+    }
+
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .btn-logout {
+      background: transparent;
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-logout:hover {
+      background: var(--accent-danger);
+      color: white;
+      border-color: var(--accent-danger);
+    }
+
+    /* Navigation Tabs */
+    nav.horizon-tabs {
+      background: #0f172a;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      padding: 0 2rem;
+      gap: 0.5rem;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.8rem 1.2rem;
+      font-weight: 500;
+      font-size: 0.9rem;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active {
+      color: var(--accent-primary);
+      border-bottom-color: var(--accent-primary);
+    }
+
+    /* Content Area Split */
+    .main-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      overflow: hidden;
+    }
+
+    .content-pane {
+      padding: 1.5rem 2rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Daily Task Workspace Cards */
+    .task-input-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .task-input-card input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: white;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    .btn-add {
+      background: var(--accent-primary);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-add:hover {
+      background: var(--accent-primary-hover);
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .task-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.2s;
+    }
+
+    .task-item.completed {
+      opacity: 0.6;
+      background: rgba(30, 41, 59, 0.5);
+    }
+
+    .task-item.completed .task-text {
+      text-decoration: line-through;
+    }
+
+    .task-item.highlighted {
+      background: rgba(254, 240, 138, 0.15);
+      border-color: #eab308;
+    }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex: 1;
+    }
+
+    .checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 2px solid var(--border-color);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .checkbox.checked {
+      background: var(--accent-success);
+      border-color: var(--accent-success);
+    }
+
+    .task-text {
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    .task-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0.4rem;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-main);
+    }
+
+    .icon-btn.highlight-active {
+      color: var(--accent-warning);
+    }
+
+    .icon-btn.delete-btn:hover {
+      color: var(--accent-danger);
+    }
+
+    /* Right Sidebar / Bottom Calendar */
+    .sidebar-pane {
+      background: #0f172a;
+      border-left: 1px solid var(--border-color);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .calendar-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+    }
+
+    .calendar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.4rem;
+      text-align: center;
+    }
+
+    .cal-day-name {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.4rem;
+    }
+
+    .cal-day {
+      padding: 0.5rem 0;
+      font-size: 0.85rem;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-main);
+    }
+
+    .cal-day:hover {
+      background: var(--bg-hover);
+    }
+
+    .cal-day.today {
+      border: 1px solid var(--accent-primary);
+      color: var(--accent-primary);
+      font-weight: bold;
+    }
+
+    .cal-day.selected {
+      background: var(--accent-primary);
+      color: white;
+    }
+
+    /* Planning Horizon Grid Views */
+    .horizon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1rem;
+    }
+
+    .horizon-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1.2rem;
+    }
+
+    .horizon-card h4 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: var(--accent-secondary);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auth Screen Modal -->
+  <div id="auth-screen">
+    <div class="auth-card">
+      <h2><i data-lucide="shield-check"></i> TaskMaster Access</h2>
+      <p>Enter your credentials to decrypt your daily workspace.</p>
+
+      <form id="auth-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" class="form-input" placeholder="user@example.com" required>
+        </div>
+        <div class="form-group">
+          <label>Encryption Key / Password</label>
+          <input type="password" id="login-pwd" class="form-input" placeholder="••••••••••••" required>
+        </div>
+        <button type="submit" class="btn"><i data-lucide="unlock"></i> Decrypt & Access</button>
+      </form>
+
+      <div class="encrypted-badge">
+        <i data-lucide="lock"></i> End-to-End AES-256 Encrypted Local Storage
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Window -->
+  <div id="app-container">
+    <header>
+      <div class="logo">
+        <i data-lucide="check-square"></i> TaskMaster Pro
+      </div>
+      <div class="header-stats">
+        <div class="stat-pill">
+          <i data-lucide="flame" style="color: #f97316;"></i> Streak: <span id="streak-count">1</span> Days
+        </div>
+        <div class="stat-pill">
+          <i data-lucide="trophy" style="color: #f59e0b;"></i> Score: <span id="productivity-score" class="score-value">0</span> pts
+        </div>
+        <div class="user-profile">
+          <span id="user-display">user@example.com</span>
+          <button class="btn-logout" onclick="handleLogout()"><i data-lucide="log-out" style="width:14px;"></i></button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Planning Horizon Navigation -->
+    <nav class="horizon-tabs">
+      <button class="tab-btn active" onclick="switchHorizon('daily', this)"><i data-lucide="sun"></i> Daily Tasks</button>
+      <button class="tab-btn" onclick="switchHorizon('weekly', this)"><i data-lucide="calendar"></i> Weekly Goals</button>
+      <button class="tab-btn" onclick="switchHorizon('monthly', this)"><i data-lucide="calendar-days"></i> Monthly Roadmap</button>
+      <button class="tab-btn" onclick="switchHorizon('q1', this)"><i data-lucide="target"></i> Q1 Planning</button>
+      <button class="tab-btn" onclick="switchHorizon('q2', this)"><i data-lucide="target"></i> Q2 Planning</button>
+      <button class="tab-btn" onclick="switchHorizon('q3', this)"><i data-lucide="target"></i> Q3 Planning</button>
+      <button class="tab-btn" onclick="switchHorizon('q4', this)"><i data-lucide="target"></i> Q4 Planning</button>
+      <button class="tab-btn" onclick="switchHorizon('yearly', this)"><i data-lucide="award"></i> Yearly Vision</button>
+    </nav>
+
+    <!-- App Body Content -->
+    <div class="main-body">
+      <div class="content-pane" id="horizon-view-container">
+        <!-- Daily Task Workspace (Default View) -->
+        <div id="daily-workspace">
+          <div class="task-input-card">
+            <input type="text" id="new-task-title" placeholder="Add a new task for today..." onkeypress="handleTaskKeyPress(event)">
+            <button class="btn-add" onclick="addTask()"><i data-lucide="plus"></i> Add Task</button>
+          </div>
+          <div style="margin-top: 1.5rem;">
+            <h3 style="margin-bottom: 1rem; color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 1px;">Today's Tasks</h3>
+            <div id="daily-task-list" class="task-list"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Planning View (Weekly, Monthly, Q1-Q4, Yearly) -->
+        <div id="horizon-dynamic-view" style="display: none;">
+          <h3 id="horizon-title" style="margin-bottom: 1rem; font-size: 1.3rem; color: var(--text-main);"></h3>
+          <div class="horizon-grid" id="horizon-grid-content"></div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar with Calendar -->
+      <div class="sidebar-pane">
+        <div class="calendar-card">
+          <div class="calendar-header">
+            <h4 style="font-size: 0.95rem; font-weight: 600;" id="cal-month-year">July 2026</h4>
+            <div style="display: flex; gap: 0.2rem;">
+              <button class="icon-btn" onclick="prevMonth()"><i data-lucide="chevron-left"></i></button>
+              <button class="icon-btn" onclick="nextMonth()"><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+          <div class="calendar-grid">
+            <div class="cal-day-name">Su</div>
+            <div class="cal-day-name">Mo</div>
+            <div class="cal-day-name">Tu</div>
+            <div class="cal-day-name">We</div>
+            <div class="cal-day-name">Th</div>
+            <div class="cal-day-name">Fr</div>
+            <div class="cal-day-name">Sa</div>
+          </div>
+          <div class="calendar-grid" id="cal-days-container"></div>
+        </div>
+
+        <!-- Productivity Summary Widget -->
+        <div class="calendar-card">
+          <h4 style="font-size: 0.95rem; font-weight: 600; margin-bottom: 0.8rem;"><i data-lucide="bar-chart-2"></i> Progress Summary</h4>
+          <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+            <span>Completed Today:</span>
+            <strong id="completed-count" style="color: var(--accent-success);">0</strong>
+          </div>
+          <div style="font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+            <span>Pending Tasks:</span>
+            <strong id="pending-count" style="color: var(--accent-warning);">0</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // State management
+    let currentUser = null;
+    let encryptionKey = null;
+    let tasks = [];
+    let horizonData = {};
+    let selectedDate = new Date();
+    let calCurrentDate = new Date();
+
+    // Encryption Helpers
+    function encryptData(data, key) {
+      return CryptoJS.AES.encrypt(JSON.stringify(data), key).toString();
+    }
+
+    function decryptData(ciphertext, key) {
+      try {
+        const bytes = CryptoJS.AES.decrypt(ciphertext, key);
+        return JSON.parse(bytes.toString(CryptoJS.enc.Utf8));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    // Login Handle
+    function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const pwd = document.getElementById('login-pwd').value;
+
+      currentUser = email;
+      encryptionKey = pwd;
+
+      document.getElementById('user-display').innerText = email;
+      document.getElementById('auth-screen').style.display = 'none';
+      document.getElementById('app-container').style.display = 'flex';
+
+      loadUserData();
+      renderCalendar();
+      lucide.createIcons();
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      encryptionKey = null;
+      document.getElementById('auth-screen').style.display = 'flex';
+      document.getElementById('app-container').style.display = 'none';
+    }
+
+    // Data Load & Save
+    function loadUserData() {
+      const stored = localStorage.getItem(`taskmaster_${currentUser}`);
+      if (stored) {
+        const decrypted = decryptData(stored, encryptionKey);
+        if (decrypted) {
+          tasks = decrypted.tasks || [];
+          horizonData = decrypted.horizonData || {};
+        } else {
+          alert('Failed to decrypt data with this password!');
+          handleLogout();
+          return;
+        }
+      } else {
+        tasks = [];
+        horizonData = {};
+      }
+      renderTasks();
+      updateScore();
+    }
+
+    function saveData() {
+      if (!currentUser || !encryptionKey) return;
+      const payload = { tasks, horizonData };
+      const encrypted = encryptData(payload, encryptionKey);
+      localStorage.setItem(`taskmaster_${currentUser}`, encrypted);
+    }
+
+    // Tasks Management
+    function addTask() {
+      const input = document.getElementById('new-task-title');
+      const title = input.value.trim();
+      if (!title) return;
+
+      tasks.push({
+        id: Date.now(),
+        title: title,
+        completed: false,
+        highlighted: false,
+        date: selectedDate.toISOString().split('T')[0]
+      });
+
+      input.value = '';
+      saveData();
+      renderTasks();
+      updateScore();
+    }
+
+    function handleTaskKeyPress(e) {
+      if (e.key === 'Enter') addTask();
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+      saveData();
+      renderTasks();
+      updateScore();
+    }
+
+    function toggleHighlight(id) {
+      tasks = tasks.map(t => t.id === id ? { ...t, highlighted: !t.highlighted } : t);
+      saveData();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      saveData();
+      renderTasks();
+      updateScore();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('daily-task-list');
+      container.innerHTML = '';
+
+      const dateStr = selectedDate.toISOString().split('T')[0];
+      const dayTasks = tasks.filter(t => t.date === dateStr);
+
+      if (dayTasks.length === 0) {
+        container.innerHTML = `<p style="color: var(--text-muted); font-size: 0.9rem; text-align: center; padding: 2rem;">No tasks added for this day. Click 'Add Task' to get started!</p>`;
+        document.getElementById('completed-count').innerText = 0;
+        document.getElementById('pending-count').innerText = 0;
+        return;
+      }
+
+      let completed = 0;
+
+      dayTasks.forEach(t => {
+        if (t.completed) completed++;
+        const item = document.createElement('div');
+        item.className = `task-item ${t.completed ? 'completed' : ''} ${t.highlighted ? 'highlighted' : ''}`;
+        item.innerHTML = `
+          <div class="task-left">
+            <div class="checkbox ${t.completed ? 'checked' : ''}" onclick="toggleTask(${t.id})">
+              ${t.completed ? '<i data-lucide="check" style="width:14px; height:14px; color:white;"></i>' : ''}
+            </div>
+            <span class="task-text">${t.title}</span>
+          </div>
+          <div class="task-actions">
+            <button class="icon-btn ${t.highlighted ? 'highlight-active' : ''}" onclick="toggleHighlight(${t.id})"><i data-lucide="star"></i></button>
+            <button class="icon-btn delete-btn" onclick="deleteTask(${t.id})"><i data-lucide="trash-2"></i></button>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+
+      document.getElementById('completed-count').innerText = completed;
+      document.getElementById('pending-count').innerText = dayTasks.length - completed;
+
+      lucide.createIcons();
+    }
+
+    function updateScore() {
+      const completedCount = tasks.filter(t => t.completed).length;
+      const score = completedCount * 10;
+      document.getElementById('productivity-score').innerText = score;
+    }
+
+    // Horizon Switching
+    function switchHorizon(horizon, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const dailyView = document.getElementById('daily-workspace');
+      const dynamicView = document.getElementById('horizon-dynamic-view');
+
+      if (horizon === 'daily') {
+        dailyView.style.display = 'block';
+        dynamicView.style.display = 'none';
+      } else {
+        dailyView.style.display = 'none';
+        dynamicView.style.display = 'block';
+        renderDynamicHorizon(horizon);
+      }
+    }
+
+    function renderDynamicHorizon(horizon) {
+      const titleMap = {
+        weekly: 'Weekly Sprint & Goal Planner',
+        monthly: 'Monthly Objectives & Key Results',
+        q1: 'Q1 Strategic Planning Board',
+        q2: 'Q2 Strategic Planning Board',
+        q3: 'Q3 Strategic Planning Board',
+        q4: 'Q4 Strategic Planning Board',
+        yearly: 'Yearly Vision & Milestones'
+      };
+
+      document.getElementById('horizon-title').innerText = titleMap[horizon] || 'Planner';
+      const container = document.getElementById('horizon-grid-content');
+      container.innerHTML = '';
+
+      const categories = ['Priority Goals', 'Key Milestones', 'Pending Reviews'];
+      categories.forEach(cat => {
+        const card = document.createElement('div');
+        card.className = 'horizon-card';
+        card.innerHTML = `
+          <h4>${cat}</h4>
+          <input class="form-input" style="margin-bottom: 0.8rem;" placeholder="Add ${cat}..." onkeypress="addHorizonItem(event, '${horizon}', '${cat}')">
+          <div id="horizon-${horizon}-${cat.replace(/\s+/g, '')}" class="task-list"></div>
+        `;
+        container.appendChild(card);
+        renderHorizonItems(horizon, cat);
+      });
+    }
+
+    function addHorizonItem(e, horizon, cat) {
+      if (e.key !== 'Enter') return;
+      const val = e.target.value.trim();
+      if (!val) return;
+
+      if (!horizonData[horizon]) horizonData[horizon] = {};
+      if (!horizonData[horizon][cat]) horizonData[horizon][cat] = [];
+
+      horizonData[horizon][cat].push(val);
+      e.target.value = '';
+      saveData();
+      renderHorizonItems(horizon, cat);
+    }
+
+    function renderHorizonItems(horizon, cat) {
+      const containerId = `horizon-${horizon}-${cat.replace(/\s+/g, '')}`;
+      const container = document.getElementById(containerId);
+      if (!container) return;
+
+      const items = (horizonData[horizon] && horizonData[horizon][cat]) || [];
+      container.innerHTML = items.map((item, idx) => `
+        <div class="task-item" style="padding: 0.6rem 0.8rem;">
+          <span style="font-size:0.9rem;">${item}</span>
+        </div>
+      `).join('');
+    }
+
+    // Calendar Render
+    function renderCalendar() {
+      const year = calCurrentDate.getFullYear();
+      const month = calCurrentDate.getMonth();
+
+      const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+      document.getElementById('cal-month-year').innerText = `${monthNames[month]} ${year}`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      const container = document.getElementById('cal-days-container');
+      container.innerHTML = '';
+
+      for (let i = 0; i < firstDay; i++) {
+        container.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dayEl = document.createElement('div');
+        dayEl.className = 'cal-day';
+        dayEl.innerText = day;
+
+        const isToday = new Date().toDateString() === new Date(year, month, day).toDateString();
+        if (isToday) dayEl.classList.add('today');
+
+        dayEl.onclick = () => {
+          selectedDate = new Date(year, month, day);
+          document.querySelectorAll('.cal-day').forEach(d => d.classList.remove('selected'));
+          dayEl.classList.add('selected');
+          renderTasks();
+        };
+
+        container.appendChild(dayEl);
+      }
+    }
+
+    function prevMonth() {
+      calCurrentDate.setMonth(calCurrentDate.getMonth() - 1);
+      renderCalendar();
+    }
+
+    function nextMonth() {
+      calCurrentDate.setMonth(calCurrentDate.getMonth() + 1);
+      renderCalendar();
+    }
+  </script>
+</body>
+</html>
